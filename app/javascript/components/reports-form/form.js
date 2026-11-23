@@ -25,7 +25,7 @@ import { buildUserModules, formattedFields } from "./utils";
 export const validations = i18n =>
   object().shape({
     aggregate_by: array().of(string()).min(1).required(),
-    disaggregate_by: array().of(string()).min(1).required(),
+    disaggregate_by: array().of(string()),
     exclude_empty_rows: boolean(),
     module_id: string().required().nullable(),
     name: object().shape({
@@ -125,7 +125,8 @@ export const form = (
         FieldRecord({
           display_name: i18n.t("report.disaggregate_by"),
           name: DISAGGREGATE_BY_FIELD,
-          ...aggregateDefaults
+          ...aggregateDefaults,
+          required: false
         }),
         FieldRecord({
           display_name: i18n.t("report.group_ages"),
