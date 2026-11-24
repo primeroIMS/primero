@@ -1,4 +1,7 @@
 import orderBy from "lodash/orderBy";
+import { parse } from "date-fns";
+
+import { DATE_FORMAT } from "../../../config";
 
 import isDateRange from "./is-date-range";
 
@@ -7,12 +10,9 @@ export default (data, multiple = false) => {
     data,
     curr => {
       const value = multiple ? curr[0] : curr;
+      const startDate = isDateRange(value) ? value.slice(0, 11) : value;
 
-      if (isDateRange(value)) {
-        return new Date(value.slice(0, 11));
-      }
-
-      return new Date(value);
+      return parse(startDate, DATE_FORMAT, new Date()).getTime();
     },
     ["asc"]
   );
