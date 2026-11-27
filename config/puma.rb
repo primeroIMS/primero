@@ -13,7 +13,7 @@ if ENV.fetch('PRIMERO_APP_TLS', 'false') == 'true'
   ssl_bind '0.0.0.0', '3000', {
     cert: ENV.fetch('PRIMERO_APP_CERTFILE'),
     key: ENV.fetch('PRIMERO_APP_KEYFILE'),
-    no_tlsv1_1: true,
+    no_tlsv1_1: true, # rubocop:disable Naming/VariableNumber -- option name is defined by Puma
     verify_mode: 'none'
   }
 else
