@@ -9,7 +9,16 @@
 threads_count = ENV.fetch('RAILS_MAX_THREADS', 5)
 threads threads_count, threads_count
 
-bind 'tcp://0.0.0.0:3000'
+if ENV.fetch('PRIMERO_APP_TLS', 'false') == 'true'
+  ssl_bind '0.0.0.0', '3000', {
+    cert: ENV.fetch('PRIMERO_APP_CERTFILE'),
+    key: ENV.fetch('PRIMERO_APP_KEYFILE'),
+    no_tlsv1_1: true,
+    verify_mode: 'none'
+  }
+else
+  bind 'tcp://0.0.0.0:3000'
+end
 
 # Specifies the `environment` that Puma will run in.
 #
