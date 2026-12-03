@@ -31,6 +31,7 @@ class Api::V2::UsersController < ApplicationApiController
 
   def create
     authorize!(:create, User) && validate_json!(User::USER_FIELDS_SCHEMA, user_params)
+    authorize_role_assignment!
     @user = User.new(@user_params)
     @user.save!
     status = params[:data][:id].present? ? 204 : 200
@@ -41,6 +42,7 @@ class Api::V2::UsersController < ApplicationApiController
     authorize! :disable, @user if @user_params.include?('disabled')
     authorize! :edit_user, @user
     validate_json!(User::USER_FIELDS_SCHEMA, user_params)
+    authorize_role_assignment!
     stamp_terms_if_accepted
     @user.update_with_properties(@user_params)
     @user.save!
@@ -126,5 +128,14 @@ class Api::V2::UsersController < ApplicationApiController
 
     @user_params[:terms_of_use_accepted_on] = DateTime.now
     @user_params.delete(:accept_terms_of_use)
+  end
+
+  def authorize_role_assignment!
+    return if @user_params['role_unique_id'].blank?
+    return if current_user.permitted_roles_to_manage.any? do |permitted_role|
+      permitted_role.unique_id == @user_params['role_unique_id']
+    end
+
+    raise Errors::ForbiddenOperation
   end
 end

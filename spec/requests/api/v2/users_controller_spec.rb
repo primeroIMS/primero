@@ -120,13 +120,34 @@ describe Api::V2::UsersController, type: :request do
       module_unique_ids: [@cp.unique_id],
       form_section_read_write: { @form1.unique_id => 'r', @form2.unique_id => 'r' }
     )
-    @role.save!
+
+    @role_gbv = Role.new_with_properties(
+      name: 'Test Role 2',
+      unique_id: 'test-role-2',
+      permissions: [
+        Permission.new(
+          resource: Permission::CASE,
+          actions: [Permission::READ]
+        ),
+        Permission.new(
+          resource: Permission::USER,
+          actions: [Permission::READ]
+        )
+      ],
+      group_permission: Permission::SELF,
+      module_unique_ids: [@gbv.unique_id],
+      form_section_read_write: { @form1.unique_id => 'r', @form2.unique_id => 'r' }
+    )
+    @role_gbv.save!
+
     @agency_a = Agency.create!(name: 'Agency 1', agency_code: 'agency1', logo_icon: logo,
                                logo_full: logo)
     @agency_b = Agency.create!(name: 'Agency 2', agency_code: 'agency2')
+    @agency_c = Agency.create!(name: 'Agency 3', agency_code: 'agency3')
 
     @user_group_a = UserGroup.create!(unique_id: 'user-group-1', name: 'user group 1')
     @user_group_b = UserGroup.create!(unique_id: 'user-group-2', name: 'user group 2')
+    @user_group_c = UserGroup.create!(unique_id: 'user-group-3', name: 'user group 3')
 
     @identity_provider_a = IdentityProvider.create!(
       name: 'primero_1',
@@ -198,6 +219,17 @@ describe Api::V2::UsersController, type: :request do
       identity_provider_id: @identity_provider_a.id
     )
 
+    @user_gbv = User.create!(
+      full_name: 'Test User GBV',
+      user_name: 'test_user_gbv',
+      password: 'c12345678',
+      password_confirmation: 'c12345678',
+      email: 'test_5@localhost.com',
+      agency_id: @agency_c.id,
+      role: @role_gbv,
+      identity_provider_id: @identity_provider_a.id
+    )
+
     @admin_user_a = User.create!(
       full_name: 'Admin User A',
       user_name: 'admin_user_a',
@@ -235,6 +267,52 @@ describe Api::V2::UsersController, type: :request do
       created_by: 'test_user',
       created_on: DateTime.now
     )
+
+    @role_agency_admin = Role.create_or_update!(
+      {
+        unique_id: 'role-admin',
+        name: 'Agency Admin',
+        group_permission: 'group',
+        is_manager: true,
+        permissions: {
+          role: %w[
+            read
+            assign
+          ],
+          user: %w[
+            agency_read
+            create
+            write
+            manage
+          ],
+          user_group: %w[
+            read
+            create
+            write
+            assign
+          ],
+          objects: {
+            role: %w[
+              test-role-2
+            ]
+          }
+        },
+        module_unique_ids: [
+          'primeromodule-cp'
+        ]
+      }
+    )
+
+    @admin_user_c = User.create!(
+      full_name: 'Admin User C',
+      user_name: 'admin_user_c',
+      password: 'c12345678',
+      password_confirmation: 'c12345678',
+      email: 'adminuserc@localhost.com',
+      agency_id: @agency_c.id,
+      user_groups: [@user_group_c],
+      role: @role_agency_admin
+    )
   end
 
   let!(:audit_log) do
@@ -263,9 +341,10 @@ describe Api::V2::UsersController, type: :request do
         get '/api/v2/users'
 
         expect(response).to have_http_status(200)
-        expect(json['data'].size).to eq(7)
+        expect(json['data'].size).to eq(9)
         expect(json['data'].map { |user| user['identity_provider_unique_id'] }.compact).to eq(
-          [@identity_provider_a.unique_id, @identity_provider_a.unique_id, @identity_provider_a.unique_id]
+          [@identity_provider_a.unique_id, @identity_provider_a.unique_id, @identity_provider_a.unique_id,
+           @identity_provider_a.unique_id]
         )
       end
 
@@ -284,18 +363,18 @@ describe Api::V2::UsersController, type: :request do
         get '/api/v2/users?extended=true'
 
         expect(response).to have_http_status(200)
-        expect(json['data'].size).to eq(7)
-        expect(json['data'][0]['agency_id']).to eq(@agency_a.id)
-        expect(json['data'][0]['filters']).not_to be_nil
-        expect(json['data'][0]['permissions']).not_to be_nil
-        expect(json['data'][0]['list_headers']).not_to be_nil
-        expect(json['data'][0]['permitted_form_unique_ids']).not_to be_nil
-        expect(json['data'][0]['permitted_form'].present?).to be_truthy
-        expect(json['data'][0]['agency_logo_full']).not_to be_nil
-        expect(json['data'][0]['agency_logo_icon']).not_to be_nil
-        expect(json['data'][0]['agency_name']).to eq(@agency_a.name)
-        expect(json['data'][0]['agency_unique_id']).to eq(@agency_a.unique_id)
-        expect(json['metadata']['total_enabled']).to eq(7)
+        expect(json['data'].size).to eq(9)
+        expect(json['data'][1]['agency_id']).to eq(@agency_a.id)
+        expect(json['data'][1]['filters']).not_to be_nil
+        expect(json['data'][1]['permissions']).not_to be_nil
+        expect(json['data'][1]['list_headers']).not_to be_nil
+        expect(json['data'][1]['permitted_form_unique_ids']).not_to be_nil
+        expect(json['data'][1]['permitted_form'].present?).to be_truthy
+        expect(json['data'][1]['agency_logo_full']).not_to be_nil
+        expect(json['data'][1]['agency_logo_icon']).not_to be_nil
+        expect(json['data'][1]['agency_name']).to eq(@agency_a.name)
+        expect(json['data'][1]['agency_unique_id']).to eq(@agency_a.unique_id)
+        expect(json['metadata']['total_enabled']).to eq(9)
       end
     end
 
@@ -306,12 +385,13 @@ describe Api::V2::UsersController, type: :request do
         get '/api/v2/users'
 
         expect(response).to have_http_status(200)
-        expect(json['data'].size).to eq(6)
+        expect(json['data'].size).to eq(8)
         expect(json['data'].map { |user| user['user_name'] }).to match_array(
-          %w[test_user_1 test_user_2 test_user_3 admin_user_a admin_user_b test_user_4]
+          %w[test_user_1 test_user_2 test_user_3 admin_user_a admin_user_b test_user_4 admin_user_c test_user_gbv]
         )
         expect(json['data'].map { |user| user['identity_provider_unique_id'] }.compact).to eq(
-          [@identity_provider_a.unique_id, @identity_provider_a.unique_id, @identity_provider_a.unique_id]
+          [@identity_provider_a.unique_id, @identity_provider_a.unique_id, @identity_provider_a.unique_id,
+           @identity_provider_a.unique_id]
         )
       end
     end
@@ -333,7 +413,7 @@ describe Api::V2::UsersController, type: :request do
         expect(json['data'].map { |user| user['identity_provider_unique_id'] }.compact).to eq(
           [@identity_provider_a.unique_id, @identity_provider_a.unique_id]
         )
-        expect(json['metadata']['total_enabled']).to eq(7)
+        expect(json['metadata']['total_enabled']).to eq(9)
       end
     end
 
@@ -424,8 +504,8 @@ describe Api::V2::UsersController, type: :request do
       get('/api/v2/users', params:)
 
       expect(response).to have_http_status(200)
-      expect(json['data'].count).to eq(2)
-      expect(json['data'].map { |uz| uz['id'] }).to match_array([@admin_user_a.id, @admin_user_b.id])
+      expect(json['data'].count).to eq(3)
+      expect(json['data'].map { |uz| uz['id'] }).to match_array([@admin_user_a.id, @admin_user_b.id, @admin_user_c.id])
     end
 
     it 'Searching by last_access' do
@@ -551,7 +631,7 @@ describe Api::V2::UsersController, type: :request do
       expect(json['data']['user_group_unique_ids']).to eq(params[:data][:user_group_unique_ids])
       expect(User.find_by(id: json['data']['id'])).not_to be_nil
       expect(json['data']['identity_provider_unique_id']).to eq(@identity_provider_a.unique_id)
-      expect(json['metadata']['total_enabled']).to eq(8)
+      expect(json['metadata']['total_enabled']).to eq(10)
     end
 
     it 'filters sensitive information from logs' do
@@ -645,6 +725,19 @@ describe Api::V2::UsersController, type: :request do
       expect(response).to have_http_status(200)
       expect(json['data']['user_name']).to eq(params[:data][:user_name])
       expect(json['data']['send_mail']).to eq(params[:data][:send_mail])
+    end
+
+    it 'does not allow admin to create a user with unpermitted roles' do
+      sign_in(@admin_user_c)
+
+      post '/api/v2/users', params: { data: {
+        full_name: 'New User', user_name: 'new_user', password: 'a12345632', password_confirmation: 'a12345632',
+        email: 'new_user@localhost.com', agency_id: @agency_a.id, user_group_unique_ids: [@user_group_a.unique_id],
+        role_unique_id: @role.unique_id
+      } }, as: :json
+
+      expect(response).to have_http_status(403)
+      expect(User.find_by(user_name: 'new_user')&.role).not_to eq(@role)
     end
   end
 
@@ -844,6 +937,15 @@ describe Api::V2::UsersController, type: :request do
         expect(json['data']['user_name']).to eq(@user_c.user_name)
         expect(@user_c.reload.terms_of_use_accepted_on).to eq(DateTime.now.utc)
       end
+    end
+
+    it 'does not allow admin to change user role to unpermitted roles' do
+      sign_in(@admin_user_c)
+
+      patch "/api/v2/users/#{@user_gbv.id}", params: { data: { role_unique_id: @super_role.unique_id } }, as: :json
+
+      expect(response).to have_http_status(403)
+      expect(@user_gbv.reload.role).to eq(@role_gbv)
     end
   end
 
