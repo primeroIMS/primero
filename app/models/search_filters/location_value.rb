@@ -21,7 +21,7 @@ class SearchFilters::LocationValue < SearchFilters::Value
                 SELECT 1 FROM locations
                 WHERE locations.admin_level >= :admin_level
                 AND locations.hierarchy_path @> descendants.hierarchy_path
-                AND locations.location_code = :value
+                AND UPPER(locations.location_code) = :value
               )
             )
           )
@@ -47,7 +47,7 @@ class SearchFilters::LocationValue < SearchFilters::Value
               SELECT 1 FROM locations
               WHERE locations.admin_level >= :admin_level
               AND locations.hierarchy_path @> descendants.hierarchy_path
-              AND locations.location_code = :value
+              AND UPPER(locations.location_code) = :value
             )
           )
         ),
