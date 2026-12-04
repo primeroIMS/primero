@@ -26,19 +26,21 @@ export default (key, field, { agencies, i18n, locations, groupDatesBy } = {}) =>
 
   if (key.includes("..")) {
     const [start, end] = key.split("..");
+    const startDate = start.split(" ")[0];
+    const endDate = end.split(" ")[0];
 
     if (hasApiDateFormat(start)) {
       if (groupDatesBy === "year") {
-        return i18n.localizeDate(start, "yyyy");
+        return i18n.localizeDate(startDate, "yyyy");
       }
       if (groupDatesBy === "month") {
-        return `${i18n.localizeDate(start, "MMM")} - ${i18n.localizeDate(start, "yyyy")}`;
+        return i18n.localizeDate(startDate, "MMM - yyyy");
       }
       if (groupDatesBy === "week") {
-        return `${i18n.localizeDate(start)} - ${i18n.localizeDate(end)}`;
+        return `${i18n.localizeDate(startDate)} - ${i18n.localizeDate(endDate)}`;
       }
       if (groupDatesBy === "date") {
-        return i18n.localizeDate(start);
+        return i18n.localizeDate(startDate);
       }
     } else {
       return key;
