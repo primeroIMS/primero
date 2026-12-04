@@ -122,6 +122,7 @@ module Api::V2::Concerns::Record
     if params[:data].present?
       strong_params = json_validation_service.strong_params
       @record_params = params.require(:data).permit(strong_params).to_h
+      @record_params = @record_params.slice(*record_action_field_names) if restrict_to_record_action?
       @record_params.to_h
     else
       # We send empty data when we add an attachment
@@ -207,9 +208,44 @@ module Api::V2::Concerns::Record
     authorize! :create, model_class
   end
 
+  def record_action_field_names
+    action = params[:record_action].to_s
+    field_names = PermittedFieldService::PERMITTED_FIELDS_FOR_ACTION_SCHEMA[action]&.keys || []
+    subform = PermittedFormFieldsService::PERMITTED_SUBFORMS_FOR_ACTION[action]
+
+    validate_record_action_fields!(field_names)
+    validate_record_action_subform!(subform)
+
+    subform.present? ? field_names + [subform] : field_names
+  end
+
+  def validate_record_action_fields!(field_names)
+    return if field_names.empty?
+    return if field_names.any? { |field| params[:data]&.key?(field) }
+
+    raise Errors::InvalidRecordJson
+  end
+
+  def validate_record_action_subform!(subform)
+    return if subform.blank?
+    return if params.dig(:data, subform).present?
+
+    raise Errors::InvalidRecordJson
+  end
+
+  def restrict_to_record_action?
+    update? && params[:record_action].present? && @record.present? && !current_user.can?(:update, @record)
+  end
+
+  def authorize_record_action!
+    raise Errors::ForbiddenOperation if record_action_field_names.blank?
+
+    authorize!(params[:record_action].to_sym, model_class)
+  end
+
   def authorize_update!
     if params[:record_action].present?
-      authorize!(params[:record_action].to_sym, model_class)
+      authorize_record_action!
 
       unless [Permission::INCIDENT_DETAILS_FROM_CASE,
               Permission::SERVICES_SECTION_FROM_CASE].include?(params[:record_action]) &&

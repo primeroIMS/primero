@@ -1279,6 +1279,33 @@ describe Api::V2::ChildrenController, type: :request do
         expect(response).to have_http_status(403)
         expect(@case1.reload.name).to eq('Test1')
       end
+
+      it 'does not allow updating other case fields with record_action param' do
+        patch "/api/v2/cases/#{@case1.id}",
+              params: { data: { name: 'Updated case name' },
+                        record_action: Permission::INCIDENT_DETAILS_FROM_CASE }, as: :json
+
+        expect(response).to have_http_status(422)
+        expect(@case1.reload.name).to eq('Test1')
+      end
+
+      it 'does not allow updating other case fields with record_action param with unauthorized record_action' do
+        patch "/api/v2/cases/#{@case1.id}",
+              params: { data: { name: 'Updated case name' },
+                        record_action: Permission::ENABLE_DISABLE_RECORD }, as: :json
+
+        expect(response).to have_http_status(422)
+        expect(@case1.reload.name).to eq('Test1')
+      end
+
+      it 'does not allow updating other case fields with record_action param with unauthorized record_action' do
+        patch "/api/v2/cases/#{@case1.id}",
+              params: { data: { record_state: false },
+                        record_action: Permission::ENABLE_DISABLE_RECORD }, as: :json
+
+        expect(response).to have_http_status(403)
+        expect(@case1.reload.name).to eq('Test1')
+      end
     end
 
     describe 'when a user adds services to a record owned by someone else' do
