@@ -550,6 +550,17 @@ describe Api::V2::ChildrenController, type: :request do
       expect(json['data'].map { |c| c['id'] }).to match_array([@case1.id, @case2.id])
     end
 
+    it 'returns records by a lowercase location code' do
+      Location.create!(placename: 'District', location_code: 'dl2', hierarchy_path: 'LOC.dl2')
+      @case1.update!(location_current: 'dl2')
+
+      login_for_test
+      get '/api/v2/cases?fields=short&loc:location_current[0]=dl2'
+
+      expect(response).to have_http_status(200)
+      expect(json['data'].map { |c| c['id'] }).to contain_exactly(@case1.id)
+    end
+
     context 'when a gbv case has in the associated_user_names a cp user' do
       it 'should be part of the response' do
         login_for_test(
