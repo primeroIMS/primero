@@ -90,6 +90,7 @@ const externalForms =
           mobileDisplay={mobileDisplay}
           handleToggleNav={handleToggleNav}
           selectedForm={selectedForm}
+          primeroModule={primeroModule}
         />
       ),
       [SUMMARY]: (

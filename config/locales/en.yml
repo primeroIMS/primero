@@ -630,6 +630,10 @@ en:
     filters:
       form: Form
       field: Field
+    form_options:
+      all: All visible
+      all_with_meta: All (plus metadata)
+      select_forms: Select Forms
     add_subform: 'Added “%{subform_name}” subform entry #%{short_id}'
     changes_subform: 'Changes to “%{subform_name}” subform'
     create: Created record

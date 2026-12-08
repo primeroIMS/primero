@@ -83,7 +83,7 @@ function Component({
 
   const renderFilters = () => {
     return filters.map(filter => {
-      const Filter = filterType(filter.type);
+      const Filter = filterType(filter.type) || filter.component;
 
       if (!Filter || filter.permitted_filter === false) return null;
 

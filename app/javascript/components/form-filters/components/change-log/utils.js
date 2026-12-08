@@ -6,13 +6,15 @@ import { SEPARATOR } from "../../../form/constants";
 import { FILTER_TYPES } from "../../../index-filters";
 import { RECORD_TYPES_PLURAL } from "../../../../config";
 
+import FormSectionFilter from "./components/form-section-filter";
 import { FILTER_NAMES, FIRST_PAGE_RESULTS } from "./constants";
 
 export const getFilters = (forms, i18n) => [
   {
     name: "change_logs.filters.form",
     field_name: FILTER_NAMES.form_unique_ids,
-    type: FILTER_TYPES.MULTI_SELECT,
+    type: FILTER_TYPES.CUSTOM,
+    component: FormSectionFilter,
     option_strings_source: null,
     multiple: true,
     onChange: formMethods => {
