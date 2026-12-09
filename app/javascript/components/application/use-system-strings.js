@@ -39,6 +39,7 @@ const ALLOWED_LIST_HEADER_KEYS = [
 ];
 const ALLOWED_DASHBOARD_KEYS = [
   "dashboard.protection_concerns",
+  "dashboard.identified",
   "dashboard.case_risk",
   "dashboard.flagged_cases",
   "dashboard.action_needed.cases",
