@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 class Primero::Application
-  VERSION = '2.16.1.2'
+  VERSION = '2.16.2'
 end
