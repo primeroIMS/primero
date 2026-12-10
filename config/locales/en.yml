@@ -2026,6 +2026,7 @@ en:
       sub_division: 'Sub-division'
       sub-prefecture: 'Sub-Prefecture'
       zip_code: Zip Code
+      primary_society: 'Primary Society'
     label: Location
     name: Name
     code: Code
@@ -3393,8 +3394,8 @@ en:
               a user whose role has the ability to receive referrals.
             label: Referral
           referral_within_user_group:
-            explanation: Restricts a user to only be able to send a referral to a user 
-              who is in one of their user groups. Roles with this permission should 
+            explanation: Restricts a user to only be able to send a referral to a user
+              who is in one of their user groups. Roles with this permission should
               also have the ‘Referral’ and/or ‘Refer Case from Service subform’ permission.
             label: Refer to users within my group
           referral_from_service:
