@@ -193,14 +193,29 @@ class Ability
 
   def configure_record_transitions
     # This is only relevant for updates to ongoing transitions
-    [Assign, Transfer, TransferRequest].each do |transition_class|
+    [Assign, TransferRequest].each do |transition_class|
       can(:update, transition_class) do |instance|
         can?(:read, instance.record)
       end
     end
 
+    configure_transfer_update
+    configure_transfer_destroy
     configure_referral_update
     configure_referral_destroy
+  end
+
+  def configure_transfer_update
+    can(:update, Transfer) do |instance|
+      instance.user_can_accept_or_reject?(user)
+    end
+  end
+
+  def configure_transfer_destroy
+    can(:destroy, Transfer) do |instance|
+      can?(:read, instance.record) && can?(:remove_assigned_users, instance.record) &&
+        user.managed_user_names.include?(instance.record.owned_by)
+    end
   end
 
   def configure_referral_destroy

@@ -197,6 +197,30 @@ describe("<MenuActions /> - Component", () => {
         });
       });
 
+      it("renders revoke with remove_assigned_users permission", () => {
+        mountedComponent(<TransitionActions {...props} />, {
+          ...state,
+          user: {
+            username: "primero_test",
+            permissions: { cases: [ACTIONS.READ, ACTIONS.REMOVE_ASSIGNED_USERS] }
+          }
+        });
+
+        expect(screen.getByText("actions.revoke")).toBeInTheDocument();
+      });
+
+      it("hides revoke without remove_assigned_users permission", () => {
+        mountedComponent(<TransitionActions {...props} />, {
+          ...state,
+          user: {
+            username: "primero_test",
+            permissions: { cases: [ACTIONS.READ, ACTIONS.TRANSFER] }
+          }
+        });
+
+        expect(screen.queryByText("actions.revoke")).not.toBeInTheDocument();
+      });
+
       describe("when user has not access to all menus", () => {
         it("renders Menu", () => {
           mountedComponent(<TransitionActions {...props} />, {

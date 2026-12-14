@@ -11,6 +11,7 @@ class Api::V2::TransfersController < Api::V2::RecordResourceController
   end
 
   def create
+    authorize! :read, @record
     authorize! :transfer, @record
     authorize_pending_transition!(@record)
     @transition = transfer(@record)
@@ -19,6 +20,7 @@ class Api::V2::TransfersController < Api::V2::RecordResourceController
   end
 
   def create_bulk
+    authorize_all!(:read, @records)
     authorize_all!(:transfer, @records)
     @transitions = @records.map { |record| transfer(record) }
     updates_for_records(@records)
@@ -27,8 +29,8 @@ class Api::V2::TransfersController < Api::V2::RecordResourceController
 
   def update
     authorize! :read, @record
-    @transition = Transfer.find(params[:id])
-    authorize! :update, @transition
+    @transition = @record.transfers.find(params[:id])
+    authorize! params[:data][:status] == Transition::STATUS_REVOKED ? :destroy : :update, @transition
     accept_or_reject!(params[:data][:status], @transition)
     updates_for_record(@transition.record)
     render 'api/v2/transitions/update'
