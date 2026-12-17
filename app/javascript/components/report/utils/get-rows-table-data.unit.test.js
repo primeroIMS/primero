@@ -220,6 +220,28 @@ describe("report/utils/get-rows-table-data", () => {
     ]);
   });
 
+  it.each(["<", ">"])("preserves an existing date range with a %s report constraint", constraint => {
+    const i18n = { t: value => (value === "report.total" ? "_total" : value), locale: "en" };
+    const query = ["registration_date=2023-12-31..2026-01-01", "status=open"];
+    const data = {
+      fields: [
+        { name: "age", position: { type: "horizontal" } },
+        { name: "sex", position: { type: "vertical" } }
+      ],
+      filters: [
+        { attribute: "registration_date", constraint },
+        { attribute: "registration_date", constraint: constraint === "<" ? ">" : "<" }
+      ],
+      report_data: {
+        "0..5": { _total: 1, query, male: { _total: 1, query: [...query, "sex=male"] } }
+      }
+    };
+
+    expect(getRowsTableData(data, ["male", "_total"], [], i18n)).toEqual([
+      ["0..5", false, { count: 1, query: [...query, "sex=male"] }, { count: 1, query }]
+    ]);
+  });
+
   it("returns query params with correct date constraints", () => {
     const i18n = {
       t: value => (value === "report.total" ? "_total" : value),

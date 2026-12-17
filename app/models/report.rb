@@ -312,7 +312,11 @@ class Report < ApplicationRecord
     return @query_filters unless @query_filters.nil?
 
     permission_filters = ["module_id=#{module_id}", permission_search_filter.to_s].compact_blank
-    @query_filters = nested_model? ? [] : search_filters.map(&:to_s) + permission_filters
+    @query_filters = if nested_model?
+                       []
+                     else
+                       Reports::ReportFilterService.query_strings(filters, filters_map) + permission_filters
+                     end
     @query_filters
   end
 

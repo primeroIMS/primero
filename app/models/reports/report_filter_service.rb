@@ -9,6 +9,10 @@ class Reports::ReportFilterService
       service = Reports::ReportFilterService.new(filters, filters_map)
       service.build_filters
     end
+
+    def query_strings(filters, filters_map)
+      new(filters, filters_map).query_strings
+    end
   end
 
   def initialize(filters, filters_map)
@@ -30,6 +34,37 @@ class Reports::ReportFilterService
     end
   end
   # rubocop:enable Metrics/AbcSize
+
+  def query_strings
+    ranges = date_range_queries
+    filters.zip(build_filters).map { |filter, search_filter| ranges[filter] || search_filter.to_s }.uniq
+  end
+
+  def date_range_queries
+    bounds = filters.select { |filter| date_bound_filter?(filter) }.group_by { |filter| filter['attribute'] }
+    bounds.each_with_object({}) do |(attribute, field_filters), queries|
+      range = date_range_query(attribute, field_filters)
+      field_filters.each { |filter| queries[filter] = range } if range
+    end
+  end
+
+  def date_bound_filter?(filter)
+    filters_map[filter['attribute']].type == Field::DATE_FIELD && %w[> >= < <=].include?(filter['constraint'])
+  end
+
+  def date_range_query(attribute, bounds)
+    lower_bounds = bounds.select { |filter| %w[> >=].include?(filter['constraint']) }
+    upper_bounds = bounds.select { |filter| %w[< <=].include?(filter['constraint']) }
+    return if lower_bounds.empty? || upper_bounds.empty?
+
+    SearchFilters::DateRange.new(
+      field_name: attribute, from: date_bound(lower_bounds, :max), to: date_bound(upper_bounds, :min)
+    ).to_s
+  end
+
+  def date_bound(bounds, operation)
+    bounds.map { |filter| destringify_service.destringify(filter['value'], false) }.public_send(operation)
+  end
 
   # rubocop:disable Metrics/MethodLength
   def build_filter(filter, field)

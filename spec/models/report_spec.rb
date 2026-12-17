@@ -1082,6 +1082,35 @@ describe Report do
         }
       )
     end
+
+    it 'returns a registration date range in parent and child drill-down queries' do
+      allow(AgeRangeService).to receive(:primary_age_ranges).with(module2.unique_id).and_return([0..5])
+      Field.create!(name: 'age', display_name: 'Age', type: Field::NUMERIC_FIELD)
+      Field.create!(name: 'sex', display_name: 'Sex', type: Field::TEXT_FIELD)
+      child2.update!(data: child2.data.merge('registration_date' => '2024-06-15', 'age' => 3, 'sex' => 'male'))
+      registration_report.aggregate_by = ['age']
+      registration_report.disaggregate_by = ['sex']
+      registration_report.filters += [
+        { 'attribute' => 'registration_date', 'constraint' => '<', 'value' => '2026-01-01' },
+        { 'attribute' => 'registration_date', 'constraint' => '>', 'value' => '2023-12-31' }
+      ]
+
+      result = registration_report.build_report
+      query = [
+        'status=open', 'record_state=true', 'registration_date=2023-12-31..2026-01-01',
+        "module_id=#{module2.unique_id}", 'age=0..5'
+      ]
+
+      expect(result['0..5']).to eq(
+        '_total' => 1, 'query' => query,
+        'male' => { '_total' => 1, 'query' => query + ['sex=male'] }
+      )
+
+      params = Rack::Utils.parse_nested_query(result['0..5']['male']['query'].join('&'))
+      filters = SearchFilterService.build_filters(params, %w[status record_state registration_date module_id age sex])
+      cases = filters.reduce(Child.all) { |scope, filter| scope.where(filter.query(Child)) }
+      expect(cases.pluck(:id)).to eq([child2.id])
+    end
   end
 
   describe 'long field names in nested models' do
