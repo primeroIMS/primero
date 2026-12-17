@@ -35,7 +35,8 @@ const ALLOWED_LIST_HEADER_KEYS = [
   "current_location",
   "violence_type",
   "label",
-  "date_of_incident"
+  "date_of_incident",
+  "registry_no"
 ];
 const ALLOWED_DASHBOARD_KEYS = [
   "dashboard.protection_concerns",
