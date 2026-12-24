@@ -21,6 +21,11 @@ const getQueryPath = path => {
 function buildQueryParams(query, filters = []) {
   return query?.map(queryItem => {
     const [queryKey, queryValue] = queryItem.split("=");
+
+    if (queryValue?.includes("..")) {
+      return queryItem;
+    }
+
     const currentFilter = filters.find(filter => filter.attribute === queryKey);
 
     if (currentFilter && currentFilter.constraint) {
