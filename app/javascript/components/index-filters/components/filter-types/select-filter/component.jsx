@@ -32,7 +32,8 @@ function Component({
   setMoreSectionFilters,
   setReset,
   disabled,
-  helpText
+  helpText,
+  noPanel = false
 }) {
   const i18n = useI18n();
   const formMethods = useFormContext();
@@ -200,8 +201,11 @@ function Component({
     setToggleValue(event.target.checked);
   };
 
+  const PanelComponent = noPanel ? "div" : Panel;
+  const panelProps = noPanel ? {} : { filter, getValues, handleReset, disabled, helpText };
+
   return (
-    <Panel filter={filter} getValues={getValues} handleReset={handleReset} disabled={disabled} helpText={helpText}>
+    <PanelComponent {...panelProps}>
       {toggleName && (
         <FormControl className={css.toggleFormControl}>
           <FormGroup>
@@ -239,7 +243,7 @@ function Component({
           </FormGroup>
         </FormControl>
       )}
-    </Panel>
+    </PanelComponent>
   );
 }
 
@@ -256,9 +260,11 @@ Component.propTypes = {
   }),
   moreSectionFilters: PropTypes.object,
   multiple: PropTypes.bool,
+  noPanel: PropTypes.bool,
   reset: PropTypes.bool,
   setMoreSectionFilters: PropTypes.func,
-  setReset: PropTypes.func
+  setReset: PropTypes.func,
+  skipRegistration: PropTypes.bool
 };
 
 export default Component;

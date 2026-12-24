@@ -6,7 +6,8 @@ export const FILTER_TYPES = Object.freeze({
   CHIPS: "chips",
   TOGGLE: "toggle",
   DATES: "dates",
-  WORKFLOW: "workflow"
+  WORKFLOW: "workflow",
+  CUSTOM: "custom"
 });
 
 export const ID_SEARCH = "id_search";

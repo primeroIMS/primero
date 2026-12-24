@@ -22,10 +22,25 @@ function Component({ selectedForm, formMode, primeroModule, recordId, recordType
 
   const filters = getFilters(forms, i18n);
 
-  const handleSubmit = data =>
-    onSubmitFn({ filters: data, dispatch, fetchFn: fetchChangeLogs, setFormFilters, recordId, recordType });
+  const handleSubmit = data => {
+    const { formSelector, [FILTER_NAMES.form_unique_ids]: formNames, ...restData } = data;
+
+    const formSelectorValue = {
+      all: filters.at(0).options.map(option => option.id),
+      all_with_meta: undefined,
+      select_forms: formNames
+    };
+
+    const sanitizedData = {
+      ...restData,
+      [FILTER_NAMES.form_unique_ids]: formSelector ? formSelectorValue[formSelector] : formSelectorValue.all
+    };
+
+    onSubmitFn({ filters: sanitizedData, dispatch, fetchFn: fetchChangeLogs, setFormFilters, recordId, recordType });
+  };
 
   const initialFilters = {
+    formSelector: "all",
     [FILTER_NAMES.field_names]: (selectedFilters.get(FILTER_NAMES.field_names) || fromJS([])).reduce(
       (acc, elem) => [...acc, elem],
       []
@@ -40,6 +55,7 @@ function Component({ selectedForm, formMode, primeroModule, recordId, recordType
     !formMode.isNew && (
       <FiltersForm
         clearFields={[FILTER_NAMES.form_unique_ids, FILTER_NAMES.field_names]}
+        defaultFilters={fromJS({ formSelector: "all" })}
         filters={filters}
         onSubmit={handleSubmit}
         initialFilters={initialFilters}
