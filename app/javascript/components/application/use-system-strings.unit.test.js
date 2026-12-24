@@ -101,7 +101,8 @@ describe("application/use-system-string.js", () => {
       "registry_records.show_registry_record": { en: "CBCRC ID: %{short_id}" },
       "registry_records.selected_records": { en: "%{select_records} CBCRC(s) selected" },
       "registry_records.selected_all_records": { en: "Select all %{total_records} CBCRCs that match this query." },
-      "forms.record_types.registry_details": { en: "CBCRC Details" }
+      "forms.record_types.registry_details": { en: "CBCRC Details" },
+      registry_no: { en: "Committee ID Number" }
     };
     const registryState = {
       ...state,
@@ -130,7 +131,8 @@ describe("application/use-system-string.js", () => {
         { total_records: 5 },
         "Select all 5 CBCRCs that match this query."
       ],
-      ["form", "forms.record_types.registry_details", {}, "CBCRC Details"]
+      ["form", "forms.record_types.registry_details", {}, "CBCRC Details"],
+      ["listHeader", "registry_no", {}, "Committee ID Number"]
     ])("returns the %s override for %s", (feature, key, options, expected) => {
       const { act, result } = setupHook(() => useSystemStrings(feature), registryState);
 
