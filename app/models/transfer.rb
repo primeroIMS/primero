@@ -68,9 +68,10 @@ class Transfer < Transition
 
   def user_can_accept_or_reject?(user)
     return false if !in_progress? || user.user_name == transitioned_by
-    return true if user.user_name == transitioned_to
+    return false unless user.can?(:read, record)
+    return user.can?(:receive_transfer, record) if user.user_name == transitioned_to
 
-    user.can?(:accept_or_reject_transfer, Child) && user.managed_user_names.include?(transitioned_to)
+    user.can?(:accept_or_reject_transfer, record) && user.managed_user_names.include?(transitioned_to)
   end
 
   def generate_alert?
